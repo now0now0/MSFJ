@@ -1,12 +1,12 @@
-# MSFJ · Minecraft Server Finder for Java
+﻿# MSFJ · Minecraft Server Finder for Java
 
 MSFJ 是面向 Java 版 Minecraft 的服务器导航器：浏览服务器、查看在线人数、按版本/分类筛选、浏览启动器库，并可将整合包交给 PCL2 安装。
 
-当前版本：**1.0.0**
+当前版本：**1.1.0**
 
 ## 下载
 
-- Windows 便携版：[minecraftserverfinderforjava-1.0.0-windows-x64-portable.zip](https://github.com/now0now0/MSFJ/releases/download/v1.0.0/minecraftserverfinderforjava-1.0.0-windows-x64-portable.zip)
+- Windows 便携版：[minecraftserverfinderforjava-1.1.0-windows-x64-portable.zip](https://github.com/now0now0/MSFJ/releases/download/v1.1.0/minecraftserverfinderforjava-1.1.0-windows-x64-portable.zip)
 - 所有版本：<https://github.com/now0now0/MSFJ/releases>
 - 网页版：<https://mc-nav-test.top>
 
@@ -29,7 +29,7 @@ minecraftserverfinderforjava.exe
 - 调色盘：8 套主题色，选择后立即生效并持久化
 - 网页版登录桌面版：网页登录 GitHub 后，点击「登录桌面版」同步会话
 - 单实例：重复启动会置顶已打开的窗口
-- PCL2 整合包安装：`PclInstallHelper v0.2`，无控制台、无弹窗
+- PCL2 整合包安装：`PclInstallHelper v0.3`，无控制台、无弹窗
 - SQLite 本地缓存：网络失败时自动显示缓存
 - 开屏动画、页面切换动画、镐子加载动画
 - 全部界面中文
