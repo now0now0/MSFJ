@@ -2,11 +2,11 @@
 
 MSFJ 是面向 Java 版 Minecraft 的服务器导航器：浏览服务器、查看在线人数、按版本/分类筛选、浏览启动器库，并可将整合包交给 PCL2 安装。
 
-当前版本：**1.1.1**
+当前版本：**1.2.0**
 
 ## 下载
 
-- Windows 便携版：[minecraftserverfinderforjava-1.1.1-windows-x64-portable.zip](https://github.com/now0now0/MSFJ/releases/download/v1.1.1/minecraftserverfinderforjava-1.1.1-windows-x64-portable.zip)
+- Windows 便携版：[minecraftserverfinderforjava-1.2.0-windows-x64-portable.zip](https://github.com/now0now0/MSFJ/releases/download/v1.2.0/minecraftserverfinderforjava-1.2.0-windows-x64-portable.zip)
 - 所有版本：<https://github.com/now0now0/MSFJ/releases>
 - 网页版：<https://mc-nav-test.top>
 
