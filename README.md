@@ -1,4 +1,4 @@
-# MSFJ · Minecraft Server Finder for Java
+﻿# MSFJ · Minecraft Server Finder for Java
 
 MSFJ 是面向 Java 版 Minecraft 的服务器导航器：浏览服务器、查看在线人数、按版本/分类筛选、浏览启动器库，并可将整合包交给 PCL2 安装。
 
@@ -76,4 +76,4 @@ minecraftserverfinderforjava.exe
 
 ## 许可证
 
-本项目采用 [MIT License](https://github.com/now0now0/MSFJ/blob/main/LICENSE)。
+本项目采用 [GNU GPLv3](https://github.com/now0now0/MSFJ/blob/main/LICENSE) 开源。Slint 的 GPLv3 版本要求衍生作品同样以 GPLv3 分发。
