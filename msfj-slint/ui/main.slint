@@ -550,6 +550,8 @@ export component App inherits TempoWindow {
     in property <string> username: "";
     in-out property <int> treasure-sub: 0;
     in-out property <bool> build-guide-open: false;
+    in-out property <bool> consent-open: true;
+    in property <string> consent-error: "";
     in-out property <int> server-sub: 0;
     in-out property <string> server-query: "";
     in-out property <string> source-query: "";
@@ -562,6 +564,8 @@ export component App inherits TempoWindow {
     callback start-login();
     callback open-web-submit();
     callback open-external(string);
+    callback accept-consent();
+    callback decline-consent();
     in-out property <bool> detail-open: false;
     in-out property <string> detail-name: "";
     in-out property <string> detail-addr: "";
@@ -998,6 +1002,42 @@ export component App inherits TempoWindow {
                 }
             }
             TempoCard {
+                title: "协议与隐私";
+                subtitle: "用户协议、隐私政策与社区规范";
+                HorizontalLayout {
+                    spacing: 8px;
+                    cross-axis-alignment: center;
+                    TempoButton {
+                        label: "用户协议";
+                        icon: TempoIcons.open;
+                        compact: true;
+                        variant: TempoButtonVariant.outline;
+                        activated => { root.open-external("https://mc-nav-test.top/terms"); }
+                    }
+                    TempoButton {
+                        label: "隐私政策";
+                        icon: TempoIcons.open;
+                        compact: true;
+                        variant: TempoButtonVariant.outline;
+                        activated => { root.open-external("https://mc-nav-test.top/privacy"); }
+                    }
+                    TempoButton {
+                        label: "社区规范";
+                        icon: TempoIcons.open;
+                        compact: true;
+                        variant: TempoButtonVariant.outline;
+                        activated => { root.open-external("https://mc-nav-test.top/guidelines"); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    TempoButton {
+                        label: "开源许可";
+                        compact: true;
+                        variant: TempoButtonVariant.ghost;
+                        activated => { root.open-external("https://mc-nav-test.top/licenses"); }
+                    }
+                }
+            }
+            TempoCard {
                 title: "关于";
                 subtitle: "MSFJ · Minecraft Server Finder for Java";
                 HorizontalLayout {
@@ -1330,6 +1370,132 @@ export component App inherits TempoWindow {
                     cross-axis-alignment: center;
                     Text { text: "点击网站不会关闭弹窗。"; color: TempoTheme.text-tertiary; font-size: 11px; horizontal-stretch: 1; }
                     TempoButton { label: "关闭"; activated => { root.build-guide-open = false; } }
+                }
+            }
+        }
+    }
+
+    consent_presence := TempoPresence {
+        active: root.consent-open;
+        x: 0px;
+        y: 0px;
+        width: 0px;
+        height: 0px;
+    }
+    if consent_presence.present : Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #000000C0;
+        opacity: consent_presence.progress;
+        TouchArea { width: parent.width; height: parent.height; }
+        Rectangle {
+            width: min(560px, root.width - 48px);
+            height: min(430px, root.height - 40px);
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2 + (1.0 - consent_presence.progress) * 18px;
+            border-radius: 14px;
+            background: TempoTheme.surface-elevated;
+            border-width: 1px;
+            border-color: TempoTheme.border;
+            drop-shadow-blur: 38px;
+            drop-shadow-offset-y: 14px;
+            drop-shadow-color: #00000066;
+            VerticalLayout {
+                padding: 24px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    cross-axis-alignment: center;
+                    Rectangle {
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 11px;
+                        background: TempoTheme.primary.with-alpha(0.14);
+                        TempoIcon {
+                            source: TempoIcons.info;
+                            width: 21px;
+                            height: 21px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            tint: TempoTheme.primary;
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 3px;
+                        Text { text: "使用前请阅读并同意"; color: TempoTheme.text-primary; font-size: 20px; font-weight: 800; }
+                        Text { text: "MSFJ 桌面客户端与安装助手使用条款"; color: TempoTheme.text-secondary; font-size: 11px; }
+                    }
+                }
+                Rectangle { height: 1px; background: TempoTheme.border; }
+                Text {
+                    text: "欢迎使用 MSFJ。继续使用桌面客户端前，请阅读并同意《用户协议》《隐私政策》与《社区规范》。";
+                    color: TempoTheme.text-secondary;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: "当您主动安装整合包时，客户端会调用同目录的 PclInstallHelper.exe，在您本机的 PCL2 中创建或更新整合包实例，并修改服务器列表。该过程仅在本机运行；第三方整合包与外部网站由其提供方负责。";
+                    color: TempoTheme.text-secondary;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    TempoButton {
+                        label: "用户协议";
+                        icon: TempoIcons.open;
+                        compact: true;
+                        variant: TempoButtonVariant.outline;
+                        activated => { root.open-external("https://mc-nav-test.top/terms"); }
+                    }
+                    TempoButton {
+                        label: "隐私政策";
+                        icon: TempoIcons.open;
+                        compact: true;
+                        variant: TempoButtonVariant.outline;
+                        activated => { root.open-external("https://mc-nav-test.top/privacy"); }
+                    }
+                    TempoButton {
+                        label: "社区规范";
+                        icon: TempoIcons.open;
+                        compact: true;
+                        variant: TempoButtonVariant.outline;
+                        activated => { root.open-external("https://mc-nav-test.top/guidelines"); }
+                    }
+                }
+                Text {
+                    text: "点击协议名称会在浏览器中打开，不关闭此窗口。";
+                    color: TempoTheme.text-tertiary;
+                    font-size: 11px;
+                }
+                if root.consent-error != "" : Text {
+                    text: root.consent-error;
+                    color: #D92D20;
+                    font-size: 11px;
+                    wrap: word-wrap;
+                }
+                Rectangle { vertical-stretch: 1; }
+                Rectangle { height: 1px; background: TempoTheme.border; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    cross-axis-alignment: center;
+                    Text {
+                        text: "同意后仅在本机保存确认记录。";
+                        color: TempoTheme.text-tertiary;
+                        font-size: 11px;
+                        horizontal-stretch: 1;
+                    }
+                    TempoButton {
+                        label: "不同意并退出";
+                        variant: TempoButtonVariant.ghost;
+                        activated => { root.decline-consent(); }
+                    }
+                    TempoButton {
+                        label: "同意并继续";
+                        activated => { root.accept-consent(); }
+                    }
                 }
             }
         }

@@ -24,6 +24,7 @@ msfj-slint/
     api.rs               服务器、认证与整合包 API
     auth.rs              GitHub 登录会话与本地校验
     cache.rs             SQLite 服务器缓存
+    consent.rs           首次启动协议确认与版本校验
     pcl.rs               PclInstallHelper 调用
     single_instance.rs   单实例、LocalBridge 与 mcnav:// 协议
   ui/
@@ -96,9 +97,12 @@ $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 
 ```text
 %USERPROFILE%\.msfj\cache.db          服务器缓存
-%USERPROFILE%\.msfj\session.json      GitHub 登录会话
-%USERPROFILE%\.msfj\slint-theme.txt   主题
+  %USERPROFILE%\.msfj\session.json      GitHub 登录会话
+  %USERPROFILE%\.msfj\slint-theme.txt   主题
+  %USERPROFILE%\.msfj\consent.txt       已同意的协议版本
 ```
+
+首次启动会要求阅读并同意《用户协议》《隐私政策》与《社区规范》；这些链接在系统浏览器打开，不关闭确认窗口。同意记录以 `accepted=1` 和 `version=2026-12-31` 保存在 `consent.txt`，网站上的「最后更新」日期变化时应同步更新 `CONSENT_VERSION`，客户端会因此重新要求确认。
 
 登录使用 GitHub Device Flow 获取本站 API 会话，随后调用 `https://api.mc-nav-test.top/auth/me` 校验。源码不包含 GitHub 客户端密钥、API 密钥、管理员令牌或任何用户数据。
 

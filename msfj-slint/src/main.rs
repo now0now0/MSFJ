@@ -2,6 +2,7 @@
 
 mod api;
 mod auth;
+mod consent;
 mod pcl;
 mod single_instance;
 mod cache;
@@ -232,6 +233,7 @@ fn main() -> Result<(), slint::PlatformError> {
     tempo_ui::fonts::configure_system_fonts().ok();
     let app = App::new()?;
     app.set_palette_index(load_theme());
+    app.set_consent_open(!consent::has_accepted());
     app.on_palette_changed(|index| save_theme(index));
 
     if let Some(session) = auth::load_session() {
@@ -399,8 +401,24 @@ fn main() -> Result<(), slint::PlatformError> {
         if url.starts_with("https://") {
             let _ = std::process::Command::new("cmd")
                 .args(["/C", "start", "", url.as_str()])
-                .spawn();
+            .spawn();
         }
+    });
+    let consent_app = app.as_weak();
+    app.on_accept_consent(move || {
+        let Some(app) = consent_app.upgrade() else {
+            return;
+        };
+        match consent::accept() {
+            Ok(()) => {
+                app.set_consent_error("".into());
+                app.set_consent_open(false);
+            }
+            Err(err) => app.set_consent_error(err.into()),
+        }
+    });
+    app.on_decline_consent(|| {
+        std::process::exit(0);
     });
     let logout_app = app.as_weak();
     app.on_logout(move || {
