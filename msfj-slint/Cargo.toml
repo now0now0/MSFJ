@@ -1,0 +1,31 @@
+[package]
+name = "msfj-slint"
+version = "2.0.0-Alpha.210.3527"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-only"
+description = "MSFJ desktop client — Slint + TempoUI redesign"
+repository = "https://github.com/now0now0/MSFJ"
+
+[build-dependencies]
+slint-build = "=1.19.1"
+tempo-ui = "=0.5.1"
+embed-resource = "3"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+ureq = { version = "2.12", features = ["json"] }
+url = "2"
+regex = "1"
+slint = { version = "=1.19.1", features = ["std", "backend-winit", "renderer-femtovg", "compat-1-2"] }
+tempo-ui = { version = "=0.5.1", features = ["cjk-font-fallback"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev]
+debug = 0

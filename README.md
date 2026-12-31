@@ -152,6 +152,19 @@ MSFJ 当前专注于需要安装整合包的模组服务器。普通生存、PVP
 - 问题发生步骤与预期结果
 - 相关截图或日志（请勿包含账号令牌、Cookie、密钥或个人信息）
 
+## 源码与开源范围
+
+桌面端基于 GPL-3.0-only 的 Slint 构建，为满足桌面端分发对应的源码要求，本仓库公开构建当前 `2.0.0-Alpha.210.3527` 桌面端所需的源代码：
+
+- [`msfj-slint/`](msfj-slint/)：桌面端全部 Rust / Slint 源码、资源、`Cargo.toml`、`Cargo.lock` 与构建说明（GPL-3.0-only）
+- [`pcl-helper/`](pcl-helper/)：随安装包分发的 PCL2 安装助手源码与构建说明（GPL-3.0-only）
+
+官网前端、管理后台、后端 API Worker、数据库结构与数据、部署脚本、服务器配置、Cloudflare 绑定和发布环境工具不作为桌面端的一部分公开。仓库不包含任何密钥、账号口令、用户会话或生产数据。
+
+桌面端依赖版本在 `Cargo.toml` 与 `Cargo.lock` 中锁定：Slint `1.19.1`（GPL-3.0-only）、TempoUI `0.5.1`（MIT），其余第三方依赖遵循各自许可证。完整的 Windows 构建步骤见 [`msfj-slint/README.md`](msfj-slint/README.md) 与 [`pcl-helper/README.md`](pcl-helper/README.md)。
+
+当前公开源码对应 `2.0.0-Alpha.210.3527` Windows 便携包；后续桌面版本将同步更新对应源码。
+
 ## 许可证
 
 本项目采用 **GNU General Public License v3.0 only（GPL-3.0-only）** 发布，详见 [LICENSE](LICENSE)。

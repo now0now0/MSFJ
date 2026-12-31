@@ -1,0 +1,1337 @@
+import {
+    TempoWindow, TempoNavigationShell, TempoTheme, TempoIcons, TempoIcon, TempoPage,
+    TempoPageHead, TempoCard, TempoButton, TempoTag, TempoButtonVariant, TempoTagVariant,
+    TempoAccent, TempoRouteMotion, TempoRouteTransition, TempoVirtualList, TempoPresence,
+    TempoSkeleton, TempoTokens
+} from "@tempo-ui";
+import { ScrollView } from "std-widgets.slint";
+
+export struct ServerRow { id: int, name: string, addr: string, ver: string, from_source: bool, source: string }
+export struct LauncherRow { name: string, desc: string, badge: string }
+export struct SourceServerRow { name: string, address: string, players: string, status: string, origin: string }
+
+component SearchBox inherits Rectangle {
+    in-out property <string> value;
+    in property <string> placeholder;
+    callback edited(string);
+    height: 44px;
+    horizontal-stretch: 1;
+    border-radius: 8px;
+    background: TempoTheme.surface-alt;
+    border-width: 1px;
+    border-color: root.has-focus ? TempoTheme.primary : TempoTheme.border;
+    animate border-color { duration: 140ms; easing: ease-out; }
+    property <bool> has-focus: input.has-focus;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+        TempoIcon {
+            source: TempoIcons.search;
+            width: 17px;
+            height: 17px;
+            tint: root.has-focus ? TempoTheme.primary : TempoTheme.text-tertiary;
+        }
+        input := TextInput {
+            text <=> root.value;
+            edited => { root.edited(self.text); }
+            color: TempoTheme.text-primary;
+            font-size: 13px;
+            single-line: true;
+            horizontal-stretch: 1;
+        }
+    }
+    Text {
+        x: 39px;
+        y: 13px;
+        text: root.placeholder;
+        color: TempoTheme.text-tertiary;
+        font-size: 13px;
+        visible: root.value == "" && !input.has-focus;
+    }
+}
+
+component SectionHead inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> action-label;
+    callback action();
+    spacing: 12px;
+    cross-axis-alignment: end;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 3px;
+        Text { text: root.title; color: TempoTheme.text-primary; font-size: 18px; font-weight: 800; }
+        Text { text: root.subtitle; color: TempoTheme.text-secondary; font-size: 12px; overflow: elide; }
+    }
+    if root.action-label != "" : TempoButton {
+        label: root.action-label;
+        icon: TempoIcons.refresh;
+        compact: true;
+        variant: TempoButtonVariant.ghost;
+        activated => { root.action(); }
+    }
+}
+
+component HeroPanel inherits Rectangle {
+    in property <int> api-count: 0;
+    in property <bool> logged-in: false;
+    in property <string> username: "";
+    height: 190px;
+    border-radius: 12px;
+    background: TempoTheme.surface;
+    border-width: 1px;
+    border-color: TempoTheme.border;
+    clip: true;
+    Rectangle {
+        x: parent.width - 300px;
+        y: -190px;
+        width: 420px;
+        height: 420px;
+        border-radius: 210px;
+        background: TempoTheme.primary.with-alpha(0.09);
+    }
+    Rectangle {
+        x: parent.width - 150px;
+        y: -90px;
+        width: 250px;
+        height: 250px;
+        border-radius: 125px;
+        background: TempoTheme.primary.with-alpha(0.08);
+    }
+    VerticalLayout {
+        x: 24px;
+        y: 22px;
+        width: parent.width - 48px;
+        spacing: 8px;
+        alignment: start;
+        Rectangle {
+            width: 94px;
+            height: 24px;
+            border-radius: 12px;
+            background: TempoTheme.primary.with-alpha(0.16);
+            Text {
+                text: "今日精选";
+                color: TempoTheme.primary;
+                font-size: 11px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: TextVerticalAlignment.center;
+            }
+        }
+        Text {
+            text: "找到下一台想常驻的服务器";
+            color: TempoTheme.text-primary;
+            font-size: 25px;
+            font-weight: 800;
+            overflow: elide;
+        }
+        Text {
+            text: "本站收录与社区服务器源混合推荐，每次换一批都有新发现。";
+            color: TempoTheme.text-secondary;
+            font-size: 12px;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Rectangle {
+                width: 190px;
+                height: 34px;
+                border-radius: 17px;
+                background: TempoTheme.surface-elevated;
+                border-width: 1px;
+                border-color: TempoTheme.border;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 7px;
+                    cross-axis-alignment: center;
+                    Rectangle { width: 7px; height: 7px; border-radius: 4px; background: TempoTheme.primary; }
+                    Text {
+                        text: "已收录 " + root.api-count + " 台服务器";
+                        color: TempoTheme.text-primary;
+                        font-size: 11px;
+                        font-weight: 600;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+            Rectangle {
+                width: 200px;
+                height: 34px;
+                border-radius: 17px;
+                background: TempoTheme.surface-elevated;
+                border-width: 1px;
+                border-color: TempoTheme.border;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 7px;
+                    cross-axis-alignment: center;
+                    TempoIcon {
+                        source: TempoIcons.lock;
+                        width: 13px;
+                        height: 13px;
+                        tint: TempoTheme.text-tertiary;
+                    }
+                    Text {
+                        text: "官网提交 · 仅验证桌面端";
+                        color: TempoTheme.text-secondary;
+                        font-size: 11px;
+                        font-weight: 600;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
+    }
+}
+
+component RecommendCard inherits Rectangle {
+    in property <string> title;
+    in property <string> address;
+    in property <string> meta;
+    in property <string> source;
+    in property <bool> external: false;
+    callback activated();
+    height: 138px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: hit.pressed ? TempoTheme.primary : (hit.has-hover ? TempoTheme.primary.with-alpha(0.55) : TempoTheme.border);
+    background: hit.pressed ? TempoTheme.surface-pressed : (hit.has-hover ? TempoTheme.surface-elevated : TempoTheme.surface);
+    drop-shadow-blur: hit.has-hover ? 20px : 0px;
+    drop-shadow-offset-y: hit.has-hover ? 6px : 0px;
+    drop-shadow-color: TempoTheme.shadow;
+    animate background, border-color, drop-shadow-blur, drop-shadow-offset-y {
+        duration: 170ms;
+        easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
+    }
+    hit := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+    VerticalLayout {
+        padding: 14px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 8px;
+            cross-axis-alignment: center;
+            Text {
+                text: root.title;
+                color: TempoTheme.text-primary;
+                font-size: 15px;
+                font-weight: 700;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            TempoTag {
+                label: root.external ? "社区源" : "本站";
+                variant: root.external ? TempoTagVariant.neutral : TempoTagVariant.primary;
+            }
+        }
+        Text {
+            text: root.address;
+            color: TempoTheme.text-secondary;
+            font-size: 12px;
+            font-family: "Consolas";
+            overflow: elide;
+        }
+        Text {
+            text: root.external ? "在线人数 " + root.meta : "支持版本 " + root.meta;
+            color: TempoTheme.text-tertiary;
+            font-size: 11px;
+            overflow: elide;
+        }
+        Rectangle { vertical-stretch: 1; }
+        HorizontalLayout {
+            spacing: 6px;
+            Text {
+                text: root.external ? "来源于 " + root.source : "来源于 MSFJ 收录";
+                color: TempoTheme.text-tertiary;
+                font-size: 10px;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            Text {
+                text: "查看 →";
+                color: hit.has-hover ? TempoTheme.primary : TempoTheme.text-secondary;
+                font-size: 11px;
+                font-weight: 600;
+                animate color { duration: 150ms; easing: ease-out; }
+            }
+        }
+    }
+}
+
+component ServerListRow inherits Rectangle {
+    in property <string> title;
+    in property <string> address;
+    in property <string> ver;
+    in property <bool> alternate: false;
+    callback activated();
+    height: 68px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: hit.pressed ? TempoTheme.primary : (hit.has-hover ? TempoTheme.primary.with-alpha(0.35) : transparent);
+    background: hit.pressed ? TempoTheme.surface-pressed : (hit.has-hover ? TempoTheme.primary-soft : (root.alternate ? TempoTheme.surface-alt : TempoTheme.surface));
+    animate background, border-color { duration: 140ms; easing: ease-out; }
+    hit := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        cross-axis-alignment: center;
+        Rectangle {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: TempoTheme.primary.with-alpha(0.13);
+            Text {
+                text: "S";
+                color: TempoTheme.primary;
+                font-size: 13px;
+                font-weight: 800;
+                horizontal-alignment: center;
+                vertical-alignment: TextVerticalAlignment.center;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 3px;
+            Text { text: root.title; color: TempoTheme.text-primary; font-size: 14px; font-weight: 700; overflow: elide; }
+            Text { text: root.address; color: TempoTheme.text-secondary; font-size: 11px; font-family: "Consolas"; overflow: elide; }
+        }
+        TempoTag { label: root.ver; }
+        Text {
+            text: "→";
+            color: hit.has-hover ? TempoTheme.primary : TempoTheme.text-tertiary;
+            font-size: 16px;
+            animate color { duration: 140ms; easing: ease-out; }
+        }
+    }
+}
+
+component SourceRow inherits Rectangle {
+    in property <string> title;
+    in property <string> address;
+    in property <string> players;
+    in property <string> status;
+    in property <string> origin;
+    callback copy-address();
+    height: 78px;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: hit.pressed ? TempoTheme.primary : (hit.has-hover ? TempoTheme.primary.with-alpha(0.35) : TempoTheme.border);
+    background: hit.pressed ? TempoTheme.surface-pressed : (hit.has-hover ? TempoTheme.surface-elevated : TempoTheme.surface-alt);
+    animate background, border-color { duration: 150ms; easing: ease-out; }
+    hit := TouchArea { width: parent.width; height: parent.height; }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 12px;
+        cross-axis-alignment: center;
+        Rectangle {
+            width: 34px;
+            height: 34px;
+            border-radius: 17px;
+            background: root.status == "在线" ? TempoTheme.success-soft : TempoTheme.surface-pressed;
+            Rectangle {
+                width: 9px;
+                height: 9px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                border-radius: 5px;
+                background: root.status == "在线" ? TempoTheme.success : TempoTheme.text-tertiary;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 3px;
+            Text { text: root.title; color: TempoTheme.text-primary; font-size: 14px; font-weight: 700; overflow: elide; }
+            Text { text: root.address; color: TempoTheme.text-secondary; font-size: 11px; font-family: "Consolas"; overflow: elide; }
+            Text { text: root.origin; color: TempoTheme.text-tertiary; font-size: 10px; overflow: elide; }
+        }
+        VerticalLayout {
+            spacing: 2px;
+            alignment: center;
+            Text { text: root.players; color: TempoTheme.text-primary; font-size: 12px; font-weight: 600; horizontal-alignment: right; }
+            Text {
+                text: root.status;
+                color: root.status == "在线" ? TempoTheme.success : TempoTheme.text-tertiary;
+                font-size: 11px;
+                horizontal-alignment: right;
+            }
+        }
+        TempoButton {
+            label: "复制地址";
+            icon: TempoIcons.copy;
+            compact: true;
+            variant: TempoButtonVariant.outline;
+            activated => { root.copy-address(); }
+        }
+    }
+}
+
+component LauncherCard inherits Rectangle {
+    in property <string> badge;
+    in property <string> title;
+    in property <string> desc;
+    height: 138px;
+    border-radius: 10px;
+    background: TempoTheme.surface;
+    border-width: 1px;
+    border-color: TempoTheme.border;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 9px;
+        Rectangle {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: TempoTheme.primary.with-alpha(0.14);
+            Text {
+                text: root.badge;
+                color: TempoTheme.primary;
+                font-size: 12px;
+                font-weight: 800;
+                horizontal-alignment: center;
+                vertical-alignment: TextVerticalAlignment.center;
+            }
+        }
+        Text { text: root.title; color: TempoTheme.text-primary; font-size: 15px; font-weight: 700; overflow: elide; }
+        Text { text: root.desc; color: TempoTheme.text-secondary; font-size: 11px; wrap: word-wrap; vertical-stretch: 1; }
+    }
+}
+
+component WebSubmitStrip inherits Rectangle {
+    callback open-web();
+    callback open-guide();
+    height: 88px;
+    border-radius: 10px;
+    background: TempoTheme.primary.with-alpha(0.09);
+    border-width: 1px;
+    border-color: TempoTheme.primary.with-alpha(0.28);
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 14px;
+        spacing: 12px;
+        cross-axis-alignment: center;
+        Rectangle {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: TempoTheme.primary.with-alpha(0.16);
+            TempoIcon {
+                source: TempoIcons.open;
+                width: 19px;
+                height: 19px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                tint: TempoTheme.primary;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text { text: "提交服务器"; color: TempoTheme.text-primary; font-size: 14px; font-weight: 700; }
+            Text { text: "前往 MSFJ 官网提交整合包服务器；目前只收录需要安装整合包的服务器。"; color: TempoTheme.text-secondary; font-size: 11px; overflow: elide; }
+        }
+        TempoButton {
+            label: "前往官网提交";
+            icon: TempoIcons.open;
+            compact: true;
+            activated => { root.open-web(); }
+        }
+        TempoButton {
+            label: "想建服务器？";
+            icon: TempoIcons.info;
+            compact: true;
+            variant: TempoButtonVariant.outline;
+            activated => { root.open-guide(); }
+        }
+    }
+}
+
+component LauncherPanel inherits Rectangle {
+    in property <[LauncherRow]> launchers;
+    in property <length> card-width: 280px;
+    height: 204px;
+    border-radius: 10px;
+    background: TempoTheme.surface;
+    border-width: 1px;
+    border-color: TempoTheme.border;
+    clip: true;
+    VerticalLayout {
+        x: 16px;
+        y: 14px;
+        width: parent.width - 32px;
+        spacing: 10px;
+        alignment: start;
+        Text { text: "常用启动器"; color: TempoTheme.text-primary; font-size: 14px; font-weight: 700; }
+        Rectangle { height: 1px; background: TempoTheme.border; }
+        HorizontalLayout {
+            spacing: 12px;
+            for item in root.launchers : LauncherCard {
+                width: root.card-width;
+                badge: item.badge;
+                title: item.name;
+                desc: item.desc;
+            }
+        }
+    }
+}
+
+component TutorialStep inherits HorizontalLayout {
+    in property <string> number;
+    in property <string> title;
+    in property <string> body;
+    spacing: 10px;
+    cross-axis-alignment: start;
+    Text {
+        text: root.number;
+        width: 22px;
+        color: TempoTheme.primary;
+        font-size: 12px;
+        font-weight: 800;
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 3px;
+        Text { text: root.title; color: TempoTheme.text-primary; font-size: 13px; font-weight: 700; }
+        Text { text: root.body; color: TempoTheme.text-secondary; font-size: 11px; wrap: word-wrap; }
+    }
+}
+
+export component App inherits TempoWindow {
+    title: "MSFJ · Minecraft Server Finder for Java";
+    preferred-width: 1280px;
+    preferred-height: 840px;
+    min-width: 900px;
+    min-height: 600px;
+    background: TempoTheme.background;
+    icon: @image-url("../assets/icon.png");
+    in-out property <int> palette-index: 0;
+    callback palette-changed(int);
+    property <[TempoAccent]> palettes: [
+        { primary: #326CF3, hover: #255BE0, pressed: #1D4BC2, soft: #EBF2FF, subtle: #D6E4FF },
+        { primary: #168A5B, hover: #117A4F, pressed: #0C6440, soft: #ECFDF5, subtle: #D1FAE5 },
+        { primary: #D68D00, hover: #B87700, pressed: #9A6300, soft: #FFFBEB, subtle: #FEF3C7 },
+        { primary: #D92D20, hover: #B42318, pressed: #912018, soft: #FEF3F2, subtle: #FEE4E2 },
+        { primary: #7C3AED, hover: #6D28D9, pressed: #5B21B6, soft: #F5F3FF, subtle: #EDE9FE },
+        { primary: #0E7490, hover: #0B5F78, pressed: #084C60, soft: #ECFEFF, subtle: #CFFAFE },
+        { primary: #BE185D, hover: #9D174D, pressed: #831843, soft: #FDF2F8, subtle: #FCE7F3 },
+        { primary: #4B5563, hover: #374151, pressed: #1F2937, soft: #F3F4F6, subtle: #E5E7EB }
+    ];
+    init => {
+        TempoTheme.override-accent = true;
+        TempoTheme.accent = root.palettes[root.palette-index];
+    }
+    changed palette-index => {
+        TempoTheme.accent = root.palettes[root.palette-index];
+    }
+
+    in-out property <int> tab: 0;
+    in property <string> version: "2.0.0-Alpha.210.3527";
+    in-out property <bool> login-open: false;
+    in-out property <bool> splash-mounted: true;
+    in-out property <float> splash-opacity: 1.0;
+    in-out property <float> splash-progress: 0.0;
+    in property <string> login-code: "";
+    in property <string> login-status: "";
+    in-out property <bool> logged-in: false;
+    in property <string> username: "";
+    in-out property <int> treasure-sub: 0;
+    in-out property <bool> build-guide-open: false;
+    in-out property <int> server-sub: 0;
+    in-out property <string> server-query: "";
+    in-out property <string> source-query: "";
+    in-out property <[SourceServerRow]> source-servers: [];
+    in-out property <bool> source-loading: false;
+    in property <string> source-status: "";
+    callback search-source-servers(string);
+    callback refresh-source-servers();
+    callback copy-source-address(string);
+    callback start-login();
+    callback open-web-submit();
+    callback open-external(string);
+    in-out property <bool> detail-open: false;
+    in-out property <string> detail-name: "";
+    in-out property <string> detail-addr: "";
+    in-out property <string> detail-ver: "";
+    in-out property <string> detail-status: "";
+    callback copy-address(string);
+    in-out property <string> detail-modpack: "";
+    in-out property <string> detail-description: "";
+    in-out property <bool> detail-installing: false;
+    in-out property <bool> data-loading: false;
+    callback logout();
+    callback refresh-recommend();
+    callback refresh-servers();
+    callback filter-servers(string);
+    callback open-detail(int);
+    callback install-server(string, string, string);
+    in-out property <[ServerRow]> recommend: [];
+    in-out property <[ServerRow]> servers: [];
+    property <[LauncherRow]> launchers: [
+        { name: "PCL2", desc: "Windows · 国内常用 · 支持整合包自动安装", badge: "PCL" },
+        { name: "HMCL", desc: "跨平台 · 开源 · 多账户与版本管理", badge: "HMCL" },
+        { name: "Prism Launcher", desc: "跨平台 · 多实例 · 开源启动器", badge: "PR" }
+    ];
+
+    shell := TempoNavigationShell {
+        insets: root.content-insets;
+        selected <=> root.tab;
+        destinations: [
+            { label: "推荐", icon: TempoIcons.home, selected-icon: TempoIcons.home-filled, tooltip: "推荐" },
+            { label: "服务器", icon: TempoIcons.search, tooltip: "服务器" },
+            { label: "百宝箱", icon: TempoIcons.apps, selected-icon: TempoIcons.apps-filled, tooltip: "百宝箱" },
+            { label: "设置", icon: TempoIcons.settings, selected-icon: TempoIcons.settings-filled, tooltip: "设置" }
+        ];
+
+        TempoRouteMotion {
+            route-key: root.detail-open ? 1 : 0;
+            transition: TempoRouteTransition.shared-axis-x;
+            direction: root.detail-open ? 1 : -1;
+            enter-time: 260ms;
+            travel: 22px;
+            Rectangle {
+                width: 100%;
+                height: 100%;
+                TempoRouteMotion {
+                    route-key: root.tab;
+                    transition: TempoRouteTransition.shared-axis-y;
+                    direction: 1;
+                    enter-time: 260ms;
+                    travel: 14px;
+                    Rectangle {
+                        width: 100%;
+                        height: 100%;
+
+        // ----- 推荐 -----
+        if !root.detail-open && root.tab == 0 : TempoPage {
+            spacing: 18px;
+            content-padding-top: 20px;
+            TempoPageHead {
+                title: "推荐";
+                subtitle: "今天想玩点什么？从本站与社区服务器中挑一台。";
+            }
+            HeroPanel {
+                api-count: root.servers.length;
+                logged-in: root.logged-in;
+                username: root.username;
+            }
+            SectionHead {
+                title: "今日推荐";
+                subtitle: "本站与社区源交替排列，点击卡片查看详情";
+                action-label: "换一批";
+                action => { root.refresh-recommend(); }
+            }
+            if !root.data-loading && root.recommend.length == 0 : Rectangle {
+                height: 152px;
+                border-radius: 10px;
+                background: TempoTheme.surface;
+                border-width: 1px;
+                border-color: TempoTheme.border;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 6px;
+                    Text { text: "暂时没有可推荐的服务器"; color: TempoTheme.text-primary; font-size: 14px; font-weight: 600; horizontal-alignment: center; }
+                    Text { text: "刷新服务器列表，或稍后再来看看。"; color: TempoTheme.text-secondary; font-size: 12px; horizontal-alignment: center; }
+                }
+            }
+            if root.data-loading && root.recommend.length == 0 : GridLayout {
+                spacing: 12px;
+                for index in 6 : Rectangle {
+                    row: Math.floor(index / 3);
+                    col: Math.mod(index, 3);
+                    height: 138px;
+                    horizontal-stretch: 1;
+                    border-radius: 10px;
+                    background: TempoTheme.surface;
+                    border-width: 1px;
+                    border-color: TempoTheme.border;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 10px;
+                        TempoSkeleton { bar-height: 14px; max-width: 180px; }
+                        TempoSkeleton { bar-height: 11px; max-width: 130px; }
+                        Rectangle { vertical-stretch: 1; }
+                        TempoSkeleton { bar-height: 10px; max-width: 100px; }
+                    }
+                }
+            }
+            if root.recommend.length > 0 : GridLayout {
+                spacing: 12px;
+                for item[index] in root.recommend : RecommendCard {
+                    row: Math.floor(index / 3);
+                    col: Math.mod(index, 3);
+                    horizontal-stretch: 1;
+                    title: item.name;
+                    address: item.addr;
+                    meta: item.ver;
+                    source: item.source;
+                    external: item.from_source;
+                    activated => {
+                        root.detail-name = item.name;
+                        root.detail-addr = item.addr;
+                        root.detail-ver = item.from_source ? "社区服务器" : item.ver;
+                        root.detail-description = "";
+                        root.detail-modpack = "";
+                        root.detail-open = true;
+                        if item.from_source {
+                            root.detail-status = "来源于 " + item.source + "，可复制地址加入服务器。";
+                        } else {
+                            root.detail-status = "正在加载详情…";
+                            root.open-detail(item.id);
+                        }
+                    }
+                }
+            }
+        }
+
+        // ----- 服务器 -----
+        if !root.detail-open && root.tab == 1 : TempoPage {
+            spacing: 16px;
+            content-padding-top: 20px;
+            TempoPageHead {
+                title: "服务器";
+                subtitle: root.server-sub == 0 ? "浏览 MSFJ 收录的服务器" : "按名称搜索在线服务器源";
+            }
+            Rectangle {
+                width: 236px;
+                height: 44px;
+                border-radius: 10px;
+                background: TempoTheme.surface-alt;
+                HorizontalLayout {
+                    spacing: 6px;
+                    padding: 4px;
+                    TempoButton {
+                        label: "本站服务器";
+                        compact: true;
+                        variant: root.server-sub == 0 ? TempoButtonVariant.primary : TempoButtonVariant.ghost;
+                        activated => { root.server-sub = 0; }
+                    }
+                    TempoButton {
+                        label: "服务器源";
+                        compact: true;
+                        variant: root.server-sub == 1 ? TempoButtonVariant.primary : TempoButtonVariant.ghost;
+                        activated => { root.server-sub = 1; }
+                    }
+                }
+            }
+            if root.server-sub == 0 : TempoCard {
+                title: "本站收录";
+                subtitle: root.data-loading ? "正在刷新服务器列表…" : (root.server-query == "" ? "共 " + root.servers.length + " 台服务器，点击任意一行查看详情" : "筛选结果 " + root.servers.length + " 台，点击任意一行查看详情");
+                elevated: true;
+                HorizontalLayout {
+                    spacing: 8px;
+                    SearchBox {
+                        value <=> root.server-query;
+                        placeholder: "搜索本站服务器名称、地址或版本";
+                        edited(text) => { root.filter-servers(text); }
+                    }
+                    TempoButton {
+                        label: "刷新";
+                        icon: TempoIcons.refresh;
+                        compact: true;
+                        loading: root.data-loading;
+                        activated => { root.refresh-servers(); }
+                    }
+                }
+                TempoVirtualList {
+                    height: 408px;
+                    for item[index] in root.servers : ServerListRow {
+                        title: item.name;
+                        address: item.addr;
+                        ver: item.ver;
+                        alternate: Math.mod(index, 2) == 1;
+                        activated => {
+                            root.detail-name = item.name;
+                            root.detail-addr = item.addr;
+                            root.detail-ver = item.ver;
+                            root.detail-description = "";
+                            root.detail-modpack = "";
+                            root.detail-open = true;
+                            root.detail-status = "正在加载详情…";
+                            root.open-detail(item.id);
+                        }
+                    }
+                }
+                if root.servers.length == 0 && root.data-loading : VerticalLayout {
+                    spacing: 6px;
+                    padding-top: 12px;
+                    TempoSkeleton { bar-height: 58px; }
+                    TempoSkeleton { bar-height: 58px; }
+                    TempoSkeleton { bar-height: 58px; }
+                }
+                if root.servers.length == 0 && !root.data-loading : Text {
+                    text: root.server-query == "" ? "暂时没有已收录的服务器，可以切换到「服务器源」搜索，或到官网提交新的服务器。" : "没有找到匹配的服务器，换一个关键词试试。";
+                    color: TempoTheme.text-secondary;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+            if root.server-sub == 1 : TempoCard {
+                title: "搜索在线服务器";
+                subtitle: "数据来源于 MinecraftServers.org";
+                elevated: true;
+                HorizontalLayout {
+                    spacing: 8px;
+                    SearchBox {
+                        value <=> root.source-query;
+                        placeholder: "输入服务器名称，例如 Cobblemon";
+                    }
+                    TempoButton {
+                        label: "搜索";
+                        icon: TempoIcons.search;
+                        loading: root.source-loading;
+                        activated => { root.search-source-servers(root.source-query); }
+                    }
+                    TempoButton {
+                        label: "刷新";
+                        compact: true;
+                        variant: TempoButtonVariant.ghost;
+                        enabled: !root.source-loading;
+                        activated => { root.refresh-source-servers(); }
+                    }
+                }
+                if root.source-status != "" : Text {
+                    text: root.source-status;
+                    color: TempoTheme.text-secondary;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                if root.source-servers.length > 0 : VerticalLayout {
+                    spacing: 8px;
+                    for item in root.source-servers : SourceRow {
+                        title: item.name;
+                        address: item.address;
+                        players: item.players;
+                        status: item.status;
+                        origin: item.origin;
+                        copy-address => { root.copy-source-address(item.address); }
+                    }
+                }
+                if root.source-servers.length == 0 && !root.source-loading : Rectangle {
+                    height: 140px;
+                    border-radius: 8px;
+                    background: TempoTheme.surface-alt;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        TempoIcon { source: TempoIcons.search; width: 24px; height: 24px; tint: TempoTheme.text-tertiary; }
+                        Text { text: "输入名称后搜索，或直接点击刷新查看在线服务器"; color: TempoTheme.text-secondary; font-size: 12px; horizontal-alignment: center; }
+                    }
+                }
+            }
+        }
+
+        // ----- 百宝箱 -----
+        if !root.detail-open && root.tab == 2 : TempoPage {
+            spacing: 18px;
+            content-padding-top: 20px;
+            TempoPageHead {
+                title: "百宝箱";
+                subtitle: "启动器与实用工具都收在这里。";
+            }
+            Rectangle {
+                width: 300px;
+                height: 44px;
+                border-radius: 10px;
+                background: TempoTheme.surface-alt;
+                HorizontalLayout {
+                    spacing: 6px;
+                    padding: 4px;
+                    TempoButton {
+                        label: "启动器库";
+                        compact: true;
+                        variant: root.treasure-sub == 0 ? TempoButtonVariant.primary : TempoButtonVariant.ghost;
+                        activated => { root.treasure-sub = 0; }
+                    }
+                    TempoButton {
+                        label: "提交服务器";
+                        compact: true;
+                        variant: root.treasure-sub == 1 ? TempoButtonVariant.primary : TempoButtonVariant.ghost;
+                        activated => { root.treasure-sub = 1; }
+                    }
+                }
+            }
+            if root.treasure-sub == 0 : LauncherPanel {
+                launchers: root.launchers;
+                card-width: (root.width - (root.width >= 1100px ? TempoTokens.desktop-nav-rail-extended-width : TempoTokens.desktop-nav-rail-width) - 88px) / 3;
+            }
+            if root.treasure-sub == 0 : Rectangle {
+                height: 96px;
+                border-radius: 10px;
+                background: TempoTheme.surface;
+                border-width: 1px;
+                border-color: TempoTheme.border;
+                HorizontalLayout {
+                    padding-left: 18px;
+                    padding-right: 16px;
+                    spacing: 14px;
+                    cross-axis-alignment: center;
+                    Rectangle {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 20px;
+                        background: TempoTheme.primary.with-alpha(0.12);
+                        TempoIcon { source: TempoIcons.info; width: 19px; height: 19px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; tint: TempoTheme.primary; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        Text { text: "想一键安装整合包？"; color: TempoTheme.text-primary; font-size: 14px; font-weight: 700; }
+                        Text { text: "选择提供 .mrpack 的服务器，安装时会自动调用本机 PCL2 并同步服务器列表。"; color: TempoTheme.text-secondary; font-size: 11px; overflow: elide; }
+                    }
+                }
+            }
+            if root.treasure-sub == 1 : WebSubmitStrip {
+                open-web => { root.open-web-submit(); }
+                open-guide => { root.build-guide-open = true; }
+            }
+        }
+
+        // ----- 设置 -----
+        if !root.detail-open && root.tab == 3 : TempoPage {
+            spacing: 16px;
+            content-padding-top: 20px;
+            TempoPageHead {
+                title: "设置";
+                subtitle: "主题、账号与项目信息";
+            }
+            TempoCard {
+                title: "主题";
+                subtitle: "点击色块切换强调色，选择会自动保存";
+                HorizontalLayout {
+                    spacing: 10px;
+                    for p[index] in root.palettes : Rectangle {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 20px;
+                        background: p.primary;
+                        border-width: index == root.palette-index ? 3px : 1px;
+                        border-color: index == root.palette-index ? TempoTheme.text-primary : TempoTheme.border;
+                        drop-shadow-blur: index == root.palette-index ? 12px : 0px;
+                        drop-shadow-color: p.primary.with-alpha(0.5);
+                        animate border-color, drop-shadow-blur, width, height { duration: 160ms; easing: ease-out; }
+                        if index == root.palette-index : Text {
+                            text: "✓";
+                            color: #FFFFFF;
+                            font-size: 16px;
+                            font-weight: 800;
+                            horizontal-alignment: center;
+                            vertical-alignment: TextVerticalAlignment.center;
+                        }
+                        TouchArea {
+                            width: parent.width;
+                            height: parent.height;
+                            mouse-cursor: pointer;
+                            clicked => { root.palette-index = index; root.palette-changed(index); }
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    Text {
+                        text: "当前主题 " + (root.palette-index + 1) + " / " + root.palettes.length;
+                        color: TempoTheme.text-secondary;
+                        font-size: 11px;
+                        vertical-alignment: TextVerticalAlignment.center;
+                    }
+                }
+            }
+            TempoCard {
+                title: "账号";
+                subtitle: "桌面端登录状态会自动用于官网提交和整合包安装";
+                if root.logged-in : HorizontalLayout {
+                    spacing: 12px;
+                    cross-axis-alignment: center;
+                    Rectangle {
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 21px;
+                        background: TempoTheme.primary.with-alpha(0.15);
+                        TempoIcon { source: TempoIcons.person; width: 20px; height: 20px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; tint: TempoTheme.primary; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 3px;
+                        Text { text: "已登录 @" + root.username; color: TempoTheme.text-primary; font-size: 14px; font-weight: 700; }
+                        Text { text: "网页提交会自动校验这个桌面端账号"; color: TempoTheme.text-secondary; font-size: 11px; }
+                    }
+                    TempoButton {
+                        label: "退出登录";
+                        icon: TempoIcons.logout;
+                        compact: true;
+                        variant: TempoButtonVariant.ghost;
+                        activated => { root.logout(); }
+                    }
+                }
+                if !root.logged-in : HorizontalLayout {
+                    spacing: 12px;
+                    cross-axis-alignment: center;
+                    Rectangle {
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 21px;
+                        background: TempoTheme.surface-alt;
+                        TempoIcon { source: TempoIcons.login; width: 20px; height: 20px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; tint: TempoTheme.text-tertiary; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 3px;
+                        Text { text: "尚未登录"; color: TempoTheme.text-primary; font-size: 14px; font-weight: 700; }
+                        Text { text: "登录后可安装整合包，并在官网提交服务器时复用登录状态"; color: TempoTheme.text-secondary; font-size: 11px; }
+                    }
+                    TempoButton {
+                        label: "GitHub 登录";
+                        icon: TempoIcons.login;
+                        activated => { root.login-open = true; root.start-login(); }
+                    }
+                }
+            }
+            TempoCard {
+                title: "关于";
+                subtitle: "MSFJ · Minecraft Server Finder for Java";
+                HorizontalLayout {
+                    spacing: 10px;
+                    cross-axis-alignment: center;
+                    TempoTag { label: "v" + root.version; variant: TempoTagVariant.primary; }
+                    TempoTag { label: "Slint + TempoUI"; variant: TempoTagVariant.neutral; }
+                    TempoTag { label: "GPL-3.0-only"; variant: TempoTagVariant.neutral; }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+            }
+        }
+
+        // ----- 服务器详情 -----
+        if root.detail-open : TempoPage {
+            spacing: 16px;
+            content-padding-top: 20px;
+            TempoPageHead {
+                title: root.detail-name;
+                subtitle: root.detail-ver;
+                show-navigation: true;
+                navigate => { root.detail-open = false; }
+            }
+            TempoCard {
+                elevated: true;
+                Rectangle {
+                    height: 112px;
+                    border-radius: 10px;
+                    background: TempoTheme.primary.with-alpha(0.08);
+                    border-width: 1px;
+                    border-color: TempoTheme.primary.with-alpha(0.18);
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-top: 16px;
+                        padding-bottom: 16px;
+                        spacing: 6px;
+                        Text { text: root.detail-name; color: TempoTheme.text-primary; font-size: 22px; font-weight: 800; overflow: elide; }
+                        Text { text: root.detail-addr; color: TempoTheme.primary; font-size: 15px; font-family: "Consolas"; }
+                        Text { text: root.detail-ver; color: TempoTheme.text-secondary; font-size: 11px; }
+                    }
+                }
+                if root.detail-description != "" : Text {
+                    text: root.detail-description;
+                    color: TempoTheme.text-secondary;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                if root.detail-status != "" : Rectangle {
+                    border-radius: 8px;
+                    background: TempoTheme.surface-alt;
+                    border-width: 1px;
+                    border-color: TempoTheme.border;
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        padding-top: 11px;
+                        padding-bottom: 11px;
+                        Text {
+                            text: root.detail-status;
+                            color: TempoTheme.text-secondary;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    TempoButton {
+                        label: "复制地址";
+                        icon: TempoIcons.copy;
+                        activated => { root.copy-address(root.detail-addr); }
+                    }
+                    TempoButton {
+                        label: "安装到 PCL2";
+                        icon: TempoIcons.add;
+                        variant: TempoButtonVariant.secondary;
+                        enabled: !root.detail-installing && root.detail-modpack != "";
+                        loading: root.detail-installing;
+                        activated => { root.install-server(root.detail-modpack, root.detail-name, root.detail-addr); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    TempoButton {
+                        label: "返回列表";
+                        variant: TempoButtonVariant.ghost;
+                        activated => { root.detail-open = false; }
+                    }
+                }
+                Text {
+                    text: "一键安装会下载 .mrpack，交给本机 PCL2 导入，并同步服务器地址到多人列表。";
+                    color: TempoTheme.text-tertiary;
+                    font-size: 11px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.splash-mounted : Rectangle {
+        background: TempoTheme.background;
+        opacity: root.splash-opacity;
+        animate opacity { duration: 200ms; easing: ease-out; }
+        VerticalLayout {
+            alignment: center;
+            spacing: 10px;
+            Rectangle {
+                width: 92px;
+                height: 92px;
+                border-radius: 22px;
+                background: TempoTheme.surface;
+                border-width: 1px;
+                border-color: TempoTheme.border;
+                drop-shadow-blur: 28px;
+                drop-shadow-offset-y: 10px;
+                drop-shadow-color: TempoTheme.shadow;
+                Image {
+                    source: @image-url("../assets/icon.png");
+                    width: 76px;
+                    height: 76px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                }
+            }
+            Rectangle { height: 6px; }
+            Text { text: "MSFJ"; color: TempoTheme.text-primary; font-size: 28px; font-weight: 800; horizontal-alignment: center; }
+            Text { text: "Minecraft Server Finder for Java"; color: TempoTheme.text-secondary; font-size: 12px; horizontal-alignment: center; }
+            Rectangle { height: 8px; }
+            Rectangle {
+                width: 240px;
+                height: 4px;
+                x: (parent.width - self.width) / 2;
+                border-radius: 2px;
+                background: TempoTheme.surface-alt;
+                Rectangle {
+                    width: parent.width * root.splash-progress;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: TempoTheme.primary;
+                    animate width { duration: 650ms; easing: ease-out; }
+                }
+            }
+            Text { text: "正在准备服务器列表与推荐…"; color: TempoTheme.text-tertiary; font-size: 11px; horizontal-alignment: center; }
+        }
+    }
+
+    login_presence := TempoPresence {
+        active: root.login-open;
+        x: 0px;
+        y: 0px;
+        width: 0px;
+        height: 0px;
+    }
+    if login_presence.present : Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #00000099;
+        opacity: login_presence.progress;
+        Rectangle {
+            width: min(440px, root.width - 48px);
+            height: 292px;
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2 + (1.0 - login_presence.progress) * 18px;
+            border-radius: 14px;
+            background: TempoTheme.surface-elevated;
+            border-width: 1px;
+            border-color: TempoTheme.border;
+            drop-shadow-blur: 36px;
+            drop-shadow-offset-y: 14px;
+            drop-shadow-color: #00000066;
+            VerticalLayout {
+                padding: 24px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    cross-axis-alignment: center;
+                    Rectangle {
+                        width: 38px;
+                        height: 38px;
+                        border-radius: 10px;
+                        background: TempoTheme.primary.with-alpha(0.14);
+                        TempoIcon { source: TempoIcons.login; width: 19px; height: 19px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; tint: TempoTheme.primary; }
+                    }
+                    VerticalLayout {
+                        spacing: 2px;
+                        Text { text: "登录 MSFJ"; color: TempoTheme.text-primary; font-size: 19px; font-weight: 800; }
+                        Text { text: "使用 GitHub 账号安全登录"; color: TempoTheme.text-secondary; font-size: 11px; }
+                    }
+                }
+                Text { text: "在浏览器完成 GitHub 授权后会自动登录；登录状态也会用于官网提交服务器。"; color: TempoTheme.text-secondary; font-size: 12px; wrap: word-wrap; }
+                Rectangle { height: 2px; }
+                Text {
+                    text: root.login-code == "" ? "正在获取设备码…" : root.login-code;
+                    color: TempoTheme.text-primary;
+                    font-size: 28px;
+                    font-weight: 800;
+                    font-family: "Consolas";
+                    letter-spacing: 3px;
+                    horizontal-alignment: center;
+                }
+                Text { text: root.login-status; color: TempoTheme.text-tertiary; font-size: 12px; horizontal-alignment: center; wrap: word-wrap; }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    TempoButton { label: "关闭"; variant: TempoButtonVariant.ghost; activated => { root.login-open = false; } }
+                }
+            }
+        }
+    }
+
+    guide_presence := TempoPresence {
+        active: root.build-guide-open;
+        x: 0px;
+        y: 0px;
+        width: 0px;
+        height: 0px;
+    }
+    if guide_presence.present : Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #000000B3;
+        opacity: guide_presence.progress;
+        TouchArea { width: parent.width; height: parent.height; }
+        Rectangle {
+            width: min(900px, root.width - 48px);
+            height: min(660px, root.height - 40px);
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2 + (1.0 - guide_presence.progress) * 18px;
+            border-radius: 14px;
+            background: TempoTheme.surface-elevated;
+            border-width: 1px;
+            border-color: TempoTheme.border;
+            drop-shadow-blur: 38px;
+            drop-shadow-offset-y: 14px;
+            drop-shadow-color: #00000066;
+            VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    cross-axis-alignment: center;
+                    Rectangle {
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 11px;
+                        background: TempoTheme.primary.with-alpha(0.14);
+                        TempoIcon {
+                            source: TempoIcons.info;
+                            width: 21px;
+                            height: 21px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            tint: TempoTheme.primary;
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 3px;
+                        Text { text: "想建服务器？"; color: TempoTheme.text-primary; font-size: 21px; font-weight: 800; }
+                        Text { text: "从服务端环境到公网联机，按下面步骤准备。"; color: TempoTheme.text-secondary; font-size: 12px; }
+                    }
+                }
+                Rectangle { height: 1px; background: TempoTheme.border; }
+                ScrollView {
+                    vertical-stretch: 1;
+                    content-width: self.visible-width;
+                    content-height: guide_body.preferred-height;
+                    guide_body := VerticalLayout {
+                        spacing: 12px;
+                        TutorialStep {
+                            width: min(900px, root.width - 48px) - 66px;
+                            number: "01";
+                            title: "准备 Java 与整合包";
+                            body: "安装与整合包匹配的 Java 版本，并从整合包作者处获取客户端、服务端包和对应版本。当前 MSFJ 只收录需要安装整合包的服务器。";
+                        }
+                        TutorialStep {
+                            width: min(900px, root.width - 48px) - 66px;
+                            number: "02";
+                            title: "选择服务端加载器";
+                            body: "按整合包要求使用 Fabric、Forge 或 NeoForge，下载对应 Minecraft 版本的服务端。客户端和服务端的加载器版本要一致。";
+                        }
+                        TutorialStep {
+                            width: min(900px, root.width - 48px) - 66px;
+                            number: "03";
+                            title: "首次启动服务端";
+                            body: "把服务端文件放入空目录，运行一次后生成 eula.txt，将 eula=false 改为 eula=true。需要时再修改 server.properties 中的端口、正版验证和最大人数。";
+                        }
+                        TutorialStep {
+                            width: min(900px, root.width - 48px) - 66px;
+                            number: "04";
+                            title: "配置公网联机";
+                            body: "家庭网络通常在路由器中把 TCP 25565 端口转发到本机；也可以用有公网 IP 的云服务器或联机工具。云服务器还需在安全组放行对应端口。";
+                        }
+                        TutorialStep {
+                            width: min(900px, root.width - 48px) - 66px;
+                            number: "05";
+                            title: "测试后提交";
+                            body: "先用客户端连接地址进行测试，确认版本与整合包一致，再到 MSFJ 官网提交。提交需要填写整合包名称、链接、地址和版本。";
+                        }
+                        Rectangle { height: 1px; background: TempoTheme.border; }
+                        Text { text: "常用网站与工具（点击会在浏览器打开，本弹窗不会关闭）"; color: TempoTheme.text-tertiary; font-size: 11px; font-weight: 600; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            TempoButton { label: "Minecraft 官网"; width: 150px; compact: true; variant: TempoButtonVariant.outline; activated => { root.open-external("https://www.minecraft.net/zh-hans"); } }
+                            TempoButton { label: "Java 版下载"; width: 150px; compact: true; variant: TempoButtonVariant.outline; activated => { root.open-external("https://www.minecraft.net/zh-hans/download"); } }
+                            TempoButton { label: "服务端下载"; width: 150px; compact: true; variant: TempoButtonVariant.outline; activated => { root.open-external("https://www.minecraft.net/zh-hans/download/server"); } }
+                            TempoButton { label: "Fabric"; width: 150px; compact: true; variant: TempoButtonVariant.outline; activated => { root.open-external("https://fabricmc.net/"); } }
+                            TempoButton { label: "NeoForge"; width: 150px; compact: true; variant: TempoButtonVariant.outline; activated => { root.open-external("https://neoforged.net/"); } }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            TempoButton { label: "Forge"; width: 150px; compact: true; variant: TempoButtonVariant.outline; activated => { root.open-external("https://files.minecraftforge.net/"); } }
+                            TempoButton { label: "Modrinth"; width: 150px; compact: true; variant: TempoButtonVariant.outline; activated => { root.open-external("https://modrinth.com/"); } }
+                            TempoButton { label: "CurseForge"; width: 150px; compact: true; variant: TempoButtonVariant.outline; activated => { root.open-external("https://www.curseforge.com/minecraft"); } }
+                            TempoButton { label: "PCL2"; width: 150px; compact: true; variant: TempoButtonVariant.outline; activated => { root.open-external("https://github.com/Meloong-Git/PCL"); } }
+                            TempoButton { label: "HMCL"; width: 150px; compact: true; variant: TempoButtonVariant.outline; activated => { root.open-external("https://hmcl.huangyuhui.net/"); } }
+                        }
+                    }
+                }
+                Rectangle { height: 1px; background: TempoTheme.border; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    cross-axis-alignment: center;
+                    Text { text: "点击网站不会关闭弹窗。"; color: TempoTheme.text-tertiary; font-size: 11px; horizontal-stretch: 1; }
+                    TempoButton { label: "关闭"; activated => { root.build-guide-open = false; } }
+                }
+            }
+        }
+    }
+}
